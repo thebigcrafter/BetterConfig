@@ -1,0 +1,4 @@
+# This comment should remain after BetterConfig saves the file.
+message: "BetterConfig is ready"
+limits:
+  players: 20

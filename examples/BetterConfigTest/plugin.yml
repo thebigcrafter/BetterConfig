@@ -1,0 +1,9 @@
+name: BetterConfigTest
+main: BetterConfigTest\Main
+version: 1.0.0
+api: 5.0.0
+php: [8.2]
+author: KygekTeam
+description: Smoke test for BetterConfig on PocketMine-MP 5.
+load: POSTWORLD
+...
