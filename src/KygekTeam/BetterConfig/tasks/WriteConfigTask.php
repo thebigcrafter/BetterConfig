@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace KygekTeam\BetterConfig\tasks;
 
+/** Writes configuration data through a temporary file and atomic rename. */
 final class WriteConfigTask extends AbstractConfigTask {
 
+    /** @param string $path Destination file path
+     * @param string $contents Complete serialized YAML contents
+     */
     public function __construct(
         private string $path,
         private string $contents,
     ) {}
 
+    /** Stores whether the complete write and rename succeeded. */
     public function onRun() : void {
         $temporaryPath = null;
         try {

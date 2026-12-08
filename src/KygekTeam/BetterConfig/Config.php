@@ -23,21 +23,32 @@ use Symfony\Component\Yaml\Yaml;
 use KygekTeam\BetterConfig\tasks\ReadConfigTask;
 use KygekTeam\BetterConfig\tasks\WriteConfigTask;
 
+/** Reads and writes a YAML configuration file with optional nested-key helpers. */
 class Config {
 
+    /** Current BetterConfig library version. */
     public const VERSION = "1.0.0-BETA";
 
+    /** @var array<array-key, mixed> */
+    protected array $contentsCache = [];
     protected bool $changed = false;
     private bool $asyncOperationPending = false;
     private ?Comments $comments = null;
+    /** @var array<string, list<?string>> */
     private array $inlineComments = [];
 
+    /**
+     * Creates a config manager and loads the file, or creates it from the initial cache.
+     *
+     * @param array<array-key, mixed> $contentsCache
+     */
     public function __construct(
         protected string $path,
-        protected array $contentsCache = [],
+        array $contentsCache = [],
         protected string $nestedSeparator = ".",
         protected bool $alwaysUpdated = false,
     ) {
+        $this->contentsCache = $contentsCache;
         if (is_file($this->path)) {
             $this->reload();
         } else {
@@ -45,20 +56,24 @@ class Config {
         }
     }
 
+    /** Returns the path used by this configuration. */
     public function getPath() : string {
         return $this->path;
     }
 
-    public function setPath(string $path) {
+    /** Changes the path used by subsequent reads and writes. */
+    public function setPath(string $path) : void {
         $this->path = $path;
     }
 
-    public function get(string $key, mixed $default = null, bool $cached = null) : mixed {
+    /** Gets a top-level value, returning the default when the key is absent. */
+    public function get(string $key, mixed $default = null, ?bool $cached = null) : mixed {
         $this->checkCached($cached);
         return array_key_exists($key, $this->contentsCache) ? $this->contentsCache[$key] : $default;
     }
 
-    public function getNested(string $key, mixed $default = null, string $separator = null, bool $cached = null) : mixed {
+    /** Gets a value by splitting a nested path with the configured separator. */
+    public function getNested(string $key, mixed $default = null, ?string $separator = null, ?bool $cached = null) : mixed {
         $this->checkCached($cached);
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = $this->contentsCache;
@@ -71,7 +86,13 @@ class Config {
         return $contents;
     }
 
-    public function getContents(array $keys, mixed $default = null, bool $cached = null) : array {
+    /**
+     * Gets selected top-level values. Nested arrays in $keys are flattened.
+     *
+     * @param list<array-key|list<array-key>> $keys
+     * @return array<array-key, mixed>
+     */
+    public function getContents(array $keys, mixed $default = null, ?bool $cached = null) : array {
         $this->checkCached($cached);
         $result = [];
         foreach ($keys as $key) {
@@ -84,18 +105,21 @@ class Config {
         return $result;
     }
 
-    public function getAll(bool $cached = null) : array {
+    /** @return array<array-key, mixed> */
+    public function getAll(?bool $cached = null) : array {
         $this->checkCached($cached);
         return $this->contentsCache;
     }
 
-    public function set(string $key, mixed $value, bool $update = null) : bool {
+    /** Sets a top-level value and optionally writes the change immediately. */
+    public function set(string $key, mixed $value, ?bool $update = null) : bool {
         $this->contentsCache[$key] = $value;
         $this->changed = true;
         return $this->checkUpdate($update);
     }
 
-    public function setNested(string $key, mixed $value, string $separator = null, bool $update = null) : bool {
+    /** Sets a value at a nested path and optionally writes the change immediately. */
+    public function setNested(string $key, mixed $value, ?string $separator = null, ?bool $update = null) : bool {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = &$this->contentsCache;
         foreach ($keys as $key) {
@@ -109,20 +133,32 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function setContents(array $contents, bool $update = null) : bool {
+    /**
+     * Recursively merges the supplied values into the current configuration.
+     *
+     * @param array<array-key, mixed> $contents
+     */
+    public function setContents(array $contents, ?bool $update = null) : bool {
         // Merge arrays
         $this->contentsCache = array_replace_recursive($this->contentsCache, $contents);
         $this->changed = true;
         return $this->checkUpdate($update);
     }
 
-    public function setAll(array $contents, bool $update = null) : bool {
+    /** Replaces all cached values with the supplied contents. */
+    /**
+     * Replaces all cached values with the supplied contents.
+     *
+     * @param array<array-key, mixed> $contents
+     */
+    public function setAll(array $contents, ?bool $update = null) : bool {
         $this->contentsCache = $contents;
         $this->changed = true;
         return $this->checkUpdate($update);
     }
 
-    public function remove(string $key, bool $update = null) : bool {
+    /** Removes a top-level key, returning false when it does not exist. */
+    public function remove(string $key, ?bool $update = null) : bool {
         if (!array_key_exists($key, $this->contentsCache)) {
             return false;
         }
@@ -131,10 +167,14 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function removeNested(string $key, string $separator = null, bool $update = null) : bool {
+    /** Removes a value at a nested path, returning false when it does not exist. */
+    public function removeNested(string $key, ?string $separator = null, ?bool $update = null) : bool {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = &$this->contentsCache;
         $lastKey = array_pop($keys);
+        if ($lastKey === null) {
+            return false;
+        }
         foreach ($keys as $parentKey) {
             if (!isset($contents[$parentKey]) || !is_array($contents[$parentKey])) {
                 return false;
@@ -149,7 +189,13 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function removeContents(array $keys, bool $update = null) : bool {
+    /** Removes the listed top-level keys. Nested arrays in $keys are flattened. */
+    /**
+     * Removes the listed top-level keys. Nested arrays in $keys are flattened.
+     *
+     * @param list<array-key|list<array-key>> $keys
+     */
+    public function removeContents(array $keys, ?bool $update = null) : bool {
         foreach ($keys as $key) {
             if (is_array($key)) {
                 $this->removeContents($key, $update);
@@ -161,16 +207,19 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function removeAll(bool $update = null) : bool {
+    /** Removes every cached value. */
+    public function removeAll(?bool $update = null) : bool {
         return $this->setAll([], $update);
     }
 
-    public function exists(string $key, bool $cached = null) : bool {
+    /** Checks whether a top-level key exists. */
+    public function exists(string $key, ?bool $cached = null) : bool {
         $this->checkCached($cached);
         return array_key_exists($key, $this->contentsCache);
     }
 
-    public function existsNested(string $key, string $separator = null, bool $cached = null) : bool {
+    /** Checks whether a nested path exists. */
+    public function existsNested(string $key, ?string $separator = null, ?bool $cached = null) : bool {
         $this->checkCached($cached);
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = $this->contentsCache;
@@ -183,7 +232,13 @@ class Config {
         return true;
     }
 
-    public function existsContents(array $keys, bool $cached = null) : array {
+    /**
+     * Checks whether each listed top-level key exists.
+     *
+     * @param list<array-key|list<array-key>> $keys
+     * @return array<array-key, bool>
+     */
+    public function existsContents(array $keys, ?bool $cached = null) : array {
         $this->checkCached($cached);
         $result = [];
         foreach ($keys as $key) {
@@ -196,15 +251,18 @@ class Config {
         return $result;
     }
 
-    public function isEmpty(bool $cached = null) : bool {
+    /** Checks whether the configuration has no top-level values. */
+    public function isEmpty(?bool $cached = null) : bool {
         $this->checkCached($cached);
         return empty($this->contentsCache);
     }
 
+    /** Writes cached values and then reloads the file from disk. */
     public function update() : bool {
         return $this->save() && $this->reload();
     }
 
+    /** Writes cached values to disk while preserving collected YAML comments. */
     public function save() : bool {
         if ($this->asyncOperationPending) {
             return false;
@@ -224,6 +282,7 @@ class Config {
         }
     }
 
+    /** Loads and parses the file, leaving the cache unchanged on failure. */
     public function reload() : bool {
         if ($this->asyncOperationPending) {
             return false;
@@ -247,6 +306,14 @@ class Config {
         return true;
     }
 
+    /**
+     * Writes the current contents in a worker task.
+     *
+     * The completion callback runs on the server thread. A true return value
+     * means the task was scheduled; the callback receives whether it succeeded.
+     *
+     * @param (callable(bool): void)|null $onComplete
+     */
     public function saveAsync(?callable $onComplete = null) : bool {
         if ($this->asyncOperationPending) {
             return false;
@@ -285,6 +352,12 @@ class Config {
         return true;
     }
 
+    /**
+     * Reads the file in a worker task and applies it on the server thread.
+     * Reload is rejected while there are unsaved changes.
+     *
+     * @param (callable(bool): void)|null $onComplete
+     */
     public function reloadAsync(?callable $onComplete = null) : bool {
         if ($this->asyncOperationPending || $this->changed) {
             return false;
@@ -320,7 +393,7 @@ class Config {
         return true;
     }
 
-    /** @return array<mixed>|false */
+    /** @return array<array-key, mixed>|false */
     private function parseYaml(string $yaml) : array|false {
         try {
             $contents = Yaml::parse($yaml, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
@@ -334,6 +407,7 @@ class Config {
         return is_array($contents) ? $contents : false;
     }
 
+    /** Serializes the current cache and reinserts collected comments. */
     private function dumpYaml() : string {
         $yaml = Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
         $lines = preg_split('/\r\n|\r|\n/', $yaml);
@@ -374,6 +448,7 @@ class Config {
         return implode("\n", $lines);
     }
 
+    /** Collects block and inline comments from a YAML document. */
     private function collectComments(string $yaml) : void {
         $lines = preg_split('/\r\n|\r|\n/', $yaml);
         $comments = new Comments();
@@ -425,6 +500,7 @@ class Config {
         return $identities;
     }
 
+    /** Determines whether a YAML line starts a literal or folded block scalar. */
     private function isBlockScalarHeader(string $content) : bool {
         $delimiter = $this->findMappingDelimiter($content);
         if ($delimiter !== null) {
@@ -440,6 +516,7 @@ class Config {
         return preg_match('/^[|>](?:[1-9][+-]?|[+-]?[1-9])?$/', trim($value)) === 1;
     }
 
+    /** Creates a value-independent identity used to reattach comments. */
     private function getCommentIdentity(string $line) : string {
         $indentLength = strspn($line, " \t");
         $indent = substr($line, 0, $indentLength);
@@ -461,6 +538,7 @@ class Config {
         return $delimiter === null ? $line : $indent . substr($content, 0, $delimiter) . ":";
     }
 
+    /** Finds the mapping colon outside quoted YAML keys. */
     private function findMappingDelimiter(string $line) : ?int {
         $length = strlen($line);
         if ($length === 0) {
@@ -495,6 +573,7 @@ class Config {
         return null;
     }
 
+    /** Returns an inline YAML comment, if present outside quoted strings. */
     private function extractInlineComment(string $line) : ?string {
         $singleQuoted = false;
         $doubleQuoted = false;
@@ -527,27 +606,32 @@ class Config {
         return null;
     }
 
+    /** Checks whether cached values have unsaved changes. */
     public function hasChanged() : bool {
         return $this->changed;
     }
 
+    /** Returns the separator used by nested-key helpers. */
     public function getNestedSeparator() : string {
         return $this->nestedSeparator;
     }
 
-    public function setNestedSeparator(string $nestedSeparator) {
+    /** Changes the separator used by nested-key helpers. */
+    public function setNestedSeparator(string $nestedSeparator) : void {
         $this->nestedSeparator = $nestedSeparator;
     }
 
+    /** Checks whether reads reload the file and writes update it by default. */
     public function isAlwaysUpdated() : bool {
         return $this->alwaysUpdated;
     }
 
-    public function setAlwaysUpdated(bool $alwaysUpdated) {
+    /** Sets the default automatic read and write behavior. */
+    public function setAlwaysUpdated(bool $alwaysUpdated) : void {
         $this->alwaysUpdated = $alwaysUpdated;
     }
 
-    protected function checkCached(?bool $cached) {
+    protected function checkCached(?bool $cached) : void {
         if (!($cached ?? !$this->isAlwaysUpdated())) {
             $this->reload();
         }
