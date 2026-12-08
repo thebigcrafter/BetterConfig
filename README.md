@@ -1,30 +1,42 @@
 # BetterConfig
 
-> **WARNING:** This virion is under development and haven't been tested. **Do not use this virion unless you know what you're doing.** Contributions such as feature requests, bug reports and pull requests are welcomed though.
+A YAML configuration virion for PocketMine-MP 5.
 
----
+## Features
 
-A better YAML configuration file management virion for PocketMine-MP 4.
+- Read, update, and remove configuration values
+- Access nested values with a configurable separator
+- Preserve YAML comments when saving
+- Read and write files asynchronously
 
-## ✅ Tasks
+## Requirements
 
-- [ ] Minify Composer libraries script
-- [ ] Test virion & fix bugs and issues
-- [ ] Asynchronous file reading & writing
-- [ ] Preserve YAML comments (using [consolidation/comments](https://packagist.org/packages/consolidation/comments))
-- [ ] PHPDoc
-- [ ] API documentations & examples
-- [ ] Example/testing plugin
-- [ ] Better README
-- [ ] Release 1.0.0 🙂
-- [ ] Composer library support (probably in version 1.1.0)
+- PHP 8.2
+- PocketMine-MP 5.0.0 to 5.44.3
 
-And many more...
+## Usage
 
-## ❔ Support
+```php
+use KygekTeam\BetterConfig\Config;
 
-Please join the official [KygekTeam Discord server](https://discord.gg/CXtqUZv) for support from our staff(s).
+$config = new Config($this->getDataFolder() . "config.yml", [
+    "motd" => "Welcome",
+    "limits" => ["players" => 20],
+]);
 
-## 📝 Credits
+$motd = $config->get("motd");
+$config->setNested("limits.players", 32);
+$config->save();
+```
 
-Thanks to GitHub Copilot for helping me to make this virion!
+See the [API guide](docs/API.md) for synchronous and asynchronous methods, or
+run the [test plugin](examples/BetterConfigTest/README.md) on a PocketMine server.
+
+## Development
+
+```sh
+php tests/run.php
+php tools/vendor/bin/phpstan analyse --configuration=phpstan.neon
+```
+
+BetterConfig is licensed under [GPL-3.0-or-later](LICENSE).
