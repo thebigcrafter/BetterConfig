@@ -1,0 +1,8 @@
+# Changelog
+
+## 1.0.0 - 2026-12-08
+
+- Stable release for PHP 8.2 and PocketMine-MP 5.0.0 to 5.44.3.
+- Adds asynchronous file reads and writes.
+- Preserves YAML comments when saving.
+- Includes API documentation, a test plugin, and PHPStan max-level analysis.

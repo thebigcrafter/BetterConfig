@@ -27,7 +27,7 @@ use KygekTeam\BetterConfig\tasks\WriteConfigTask;
 class Config {
 
     /** Current BetterConfig library version. */
-    public const VERSION = "1.0.0-BETA";
+    public const VERSION = "1.0.0";
 
     /** @var array<array-key, mixed> */
     protected array $contentsCache = [];
