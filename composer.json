@@ -30,6 +30,7 @@
         "pocketmine/pocketmine-mp": "<5.0.0 || >5.44.3"
     },
     "scripts": {
-        "minify-libs": "@php tools/minify-libraries.php"
+        "minify-libs": "@php tools/minify-libraries.php",
+        "test": "@php tests/run.php"
     }
 }

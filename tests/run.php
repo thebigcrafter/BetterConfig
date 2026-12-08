@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+use KygekTeam\BetterConfig\Config;
+
+require_once __DIR__ . "/../src/KygekTeam/BetterConfig/Config.php";
+
+$temporaryDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "betterconfig-tests-" . bin2hex(random_bytes(6));
+if (!mkdir($temporaryDirectory) && !is_dir($temporaryDirectory)) {
+    throw new RuntimeException("Unable to create the test directory.");
+}
+
+$passed = 0;
+$failed = 0;
+
+function test(string $name, callable $test): void {
+    global $passed, $failed;
+
+    try {
+        $test();
+        $passed++;
+        echo "PASS $name\n";
+    } catch (Throwable $error) {
+        $failed++;
+        fwrite(STDERR, "FAIL $name: {$error->getMessage()}\n");
+    }
+}
+
+function expectSame(mixed $expected, mixed $actual, string $message): void {
+    if ($expected !== $actual) {
+        throw new RuntimeException($message . " Expected " . var_export($expected, true) . ", got " . var_export($actual, true) . ".");
+    }
+}
+
+function expectTrue(bool $actual, string $message): void {
+    expectSame(true, $actual, $message);
+}
+
+function expectFalse(bool $actual, string $message): void {
+    expectSame(false, $actual, $message);
+}
+
+function configPath(string $name): string {
+    global $temporaryDirectory;
+    return $temporaryDirectory . DIRECTORY_SEPARATOR . $name . ".yml";
+}
+
+test("construction loads an existing YAML file without overwriting it", static function (): void {
+    $path = configPath("existing");
+    file_put_contents($path, "name: Existing\nnested:\n  value: 3\n");
+
+    $config = new Config($path);
+
+    expectSame("Existing", $config->get("name"), "The constructor must read the existing file.");
+    expectSame(3, $config->getNested("nested.value"), "Nested existing values must remain available.");
+});
+
+test("get and exists distinguish a stored null from a missing key", static function (): void {
+    $config = new Config(configPath("null-values"));
+    $config->set("nullable", null);
+
+    expectSame(null, $config->get("nullable", "fallback"), "A stored null must not use the default.");
+    expectTrue($config->exists("nullable"), "A stored null key must exist.");
+});
+
+test("nested access distinguishes stored null values", static function (): void {
+    $config = new Config(configPath("nested-null"));
+    $config->setNested("section.nullable", null);
+
+    expectSame(null, $config->getNested("section.nullable", "fallback"), "A nested null must not use the default.");
+    expectTrue($config->existsNested("section.nullable"), "A nested null key must exist.");
+});
+
+test("remove deletes a key whose value is null", static function (): void {
+    $config = new Config(configPath("remove-null"));
+    $config->set("nullable", null);
+
+    expectTrue($config->remove("nullable"), "A stored null key should be removable.");
+    expectFalse($config->exists("nullable"), "The removed key should no longer exist.");
+});
+
+test("removeNested removes the requested child", static function (): void {
+    $config = new Config(configPath("remove-nested"));
+    $config->setAll(["section" => ["remove" => true, "keep" => true]]);
+
+    expectTrue($config->removeNested("section.remove"), "The nested key should be removed.");
+    expectSame(["keep" => true], $config->get("section"), "Other nested keys should remain.");
+});
+
+test("removeNested returns false when the requested child is missing", static function (): void {
+    $config = new Config(configPath("missing-nested"));
+
+    expectFalse($config->removeNested("missing.child"), "Missing nested keys should not report a change.");
+    expectFalse($config->hasChanged(), "Missing nested keys should not mark the config as changed.");
+});
+
+test("reload treats an empty file as an empty configuration", static function (): void {
+    $path = configPath("empty");
+    $config = new Config($path);
+    file_put_contents($path, "");
+
+    expectTrue($config->reload(), "An empty YAML file is valid.");
+    expectSame([], $config->getAll(), "An empty YAML file should load as an empty array.");
+});
+
+test("reload keeps cached values when the YAML file is invalid", static function (): void {
+    $path = configPath("invalid");
+    $config = new Config($path);
+    $config->set("kept", true);
+    file_put_contents($path, "value: [unterminated\n");
+
+    expectFalse($config->reload(), "Invalid YAML should fail to reload.");
+    expectSame(["kept" => true], $config->getAll(), "A failed reload should not erase the cached configuration.");
+});
+
+test("save reports filesystem failures", static function (): void {
+    $config = new Config(configPath("missing-parent" . DIRECTORY_SEPARATOR . "file"));
+    $config->set("value", true);
+
+    set_error_handler(static fn (): bool => true);
+    try {
+        expectFalse($config->save(), "A failed write must return false.");
+    } finally {
+        restore_error_handler();
+    }
+
+    expectTrue($config->hasChanged(), "A failed write must leave the config marked as changed.");
+});
+
+test("setNested replaces a scalar intermediate value with an array", static function (): void {
+    $config = new Config(configPath("scalar-parent"));
+    $config->set("section", "scalar");
+
+    expectTrue($config->setNested("section.child", true), "The nested value should be stored.");
+    expectSame(["child" => true], $config->get("section"), "The scalar parent should be replaced with a mapping.");
+});
+
+$iterator = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($temporaryDirectory, FilesystemIterator::SKIP_DOTS),
+    RecursiveIteratorIterator::CHILD_FIRST,
+);
+foreach ($iterator as $item) {
+    if ($item->isDir() && !$item->isLink()) {
+        rmdir($item->getPathname());
+    } else {
+        unlink($item->getPathname());
+    }
+}
+rmdir($temporaryDirectory);
+
+printf("%d passed, %d failed.\n", $passed, $failed);
+if ($failed > 0) {
+    exit(1);
+}

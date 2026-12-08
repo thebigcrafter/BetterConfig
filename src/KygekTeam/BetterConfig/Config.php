@@ -16,8 +16,7 @@ namespace KygekTeam\BetterConfig;
 
 require_once __DIR__ . "/libs/autoload.php";
 
-use Exception;
-use Symfony\Component\Yaml\Exception\ParseException;
+use Throwable;
 use Symfony\Component\Yaml\Yaml;
 
 class Config {
@@ -32,8 +31,11 @@ class Config {
         protected string $nestedSeparator = ".",
         protected bool $alwaysUpdated = false,
     ) {
-        // Create configuration file
-        $this->save();
+        if (is_file($this->path)) {
+            $this->reload();
+        } else {
+            $this->save();
+        }
     }
 
     public function getPath() : string {
@@ -46,7 +48,7 @@ class Config {
 
     public function get(string $key, mixed $default = null, bool $cached = null) : mixed {
         $this->checkCached($cached);
-        return $this->contentsCache[$key] ?? $default;
+        return array_key_exists($key, $this->contentsCache) ? $this->contentsCache[$key] : $default;
     }
 
     public function getNested(string $key, mixed $default = null, string $separator = null, bool $cached = null) : mixed {
@@ -54,7 +56,7 @@ class Config {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = $this->contentsCache;
         foreach ($keys as $key) {
-            if (!isset($contents[$key])) {
+            if (!is_array($contents) || !array_key_exists($key, $contents)) {
                 return $default;
             }
             $contents = $contents[$key];
@@ -69,7 +71,7 @@ class Config {
             if (is_array($key)) {
                 $result = array_merge($result, $this->getContents($key, $default, $cached));
             } else {
-                $result[$key] = $this->contentsCache[$key] ?? $default;
+                $result[$key] = array_key_exists($key, $this->contentsCache) ? $this->contentsCache[$key] : $default;
             }
         }
         return $result;
@@ -90,7 +92,7 @@ class Config {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = &$this->contentsCache;
         foreach ($keys as $key) {
-            if (!isset($contents[$key])) {
+            if (!isset($contents[$key]) || !is_array($contents[$key])) {
                 $contents[$key] = [];
             }
             $contents = &$contents[$key];
@@ -114,7 +116,7 @@ class Config {
     }
 
     public function remove(string $key, bool $update = null) : bool {
-        if (!isset($this->contentsCache[$key])) {
+        if (!array_key_exists($key, $this->contentsCache)) {
             return false;
         }
         unset($this->contentsCache[$key]);
@@ -125,16 +127,17 @@ class Config {
     public function removeNested(string $key, string $separator = null, bool $update = null) : bool {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = &$this->contentsCache;
-        $unset = true;
-        foreach ($keys as $key) {
-            if (!isset($contents[$key])) {
-                $unset = false;
-                break;
+        $lastKey = array_pop($keys);
+        foreach ($keys as $parentKey) {
+            if (!isset($contents[$parentKey]) || !is_array($contents[$parentKey])) {
+                return false;
             }
-            $contents = &$contents[$key];
+            $contents = &$contents[$parentKey];
         }
-        // Prevents accidental removal of the whole array
-        if ($unset) unset($contents);
+        if (!array_key_exists($lastKey, $contents)) {
+            return false;
+        }
+        unset($contents[$lastKey]);
         $this->changed = true;
         return $this->checkUpdate($update);
     }
@@ -157,7 +160,7 @@ class Config {
 
     public function exists(string $key, bool $cached = null) : bool {
         $this->checkCached($cached);
-        return isset($this->contentsCache[$key]);
+        return array_key_exists($key, $this->contentsCache);
     }
 
     public function existsNested(string $key, string $separator = null, bool $cached = null) : bool {
@@ -165,7 +168,7 @@ class Config {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = $this->contentsCache;
         foreach ($keys as $key) {
-            if (!isset($contents[$key])) {
+            if (!is_array($contents) || !array_key_exists($key, $contents)) {
                 return false;
             }
             $contents = $contents[$key];
@@ -180,7 +183,7 @@ class Config {
             if (is_array($key)) {
                 $result = array_merge($result, $this->existsContents($key, $cached));
             } else {
-                $result[$key] = isset($this->contentsCache[$key]);
+                $result[$key] = array_key_exists($key, $this->contentsCache);
             }
         }
         return $result;
@@ -197,20 +200,35 @@ class Config {
 
     public function save() : bool {
         try {
-            file_put_contents($this->path, Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK));
+            $contents = Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+            $writtenBytes = @file_put_contents($this->path, $contents, LOCK_EX);
+            if ($writtenBytes === false || $writtenBytes !== strlen($contents)) {
+                return false;
+            }
             $this->changed = false;
             return true;
-        } catch (Exception $e) {
+        } catch (Throwable) {
             return false;
         }
     }
 
     public function reload() : bool {
+        if (!is_file($this->path) || !is_readable($this->path)) {
+            return false;
+        }
+
         try {
-            $this->contentsCache = Yaml::parseFile($this->path, Yaml::DUMP_EXCEPTION_ON_INVALID_TYPE);
+            $contents = Yaml::parseFile($this->path, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
+            if ($contents === null) {
+                $contents = [];
+            }
+            if (!is_array($contents)) {
+                return false;
+            }
+            $this->contentsCache = $contents;
+            $this->changed = false;
             return true;
-        } catch (ParseException $e) {
-            $this->contentsCache = [];
+        } catch (Throwable) {
             return false;
         }
     }
