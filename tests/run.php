@@ -74,6 +74,22 @@ test("nested access distinguishes stored null values", static function (): void 
     expectTrue($config->existsNested("section.nullable"), "A nested null key must exist.");
 });
 
+test("nested key separators must not be empty", static function (): void {
+    $config = new Config(configPath("empty-separator"));
+
+    try {
+        $config->getNested("section.value", null, "");
+        throw new RuntimeException("An empty nested-key separator must be rejected.");
+    } catch (InvalidArgumentException) {
+    }
+
+    try {
+        $config->setNestedSeparator("");
+        throw new RuntimeException("An empty configured separator must be rejected.");
+    } catch (InvalidArgumentException) {
+    }
+});
+
 test("remove deletes a key whose value is null", static function (): void {
     $config = new Config(configPath("remove-null"));
     $config->set("nullable", null);

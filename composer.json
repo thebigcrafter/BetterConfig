@@ -31,6 +31,7 @@
     },
     "scripts": {
         "minify-libs": "@php tools/minify-libraries.php",
-        "test": "@php tests/run.php"
+        "test": "@php tests/run.php",
+        "analyse": "@php tools/vendor/bin/phpstan analyse --configuration=phpstan.neon --no-progress"
     }
 }

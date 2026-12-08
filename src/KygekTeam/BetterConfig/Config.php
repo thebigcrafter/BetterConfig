@@ -48,6 +48,9 @@ class Config {
         protected string $nestedSeparator = ".",
         protected bool $alwaysUpdated = false,
     ) {
+        if ($this->nestedSeparator === "") {
+            throw new \InvalidArgumentException("The nested-key separator cannot be empty.");
+        }
         $this->contentsCache = $contentsCache;
         if (is_file($this->path)) {
             $this->reload();
@@ -75,7 +78,7 @@ class Config {
     /** Gets a value by splitting a nested path with the configured separator. */
     public function getNested(string $key, mixed $default = null, ?string $separator = null, ?bool $cached = null) : mixed {
         $this->checkCached($cached);
-        $keys = explode($separator ?? $this->getNestedSeparator(), $key);
+        $keys = explode($this->resolveNestedSeparator($separator), $key);
         $contents = $this->contentsCache;
         foreach ($keys as $key) {
             if (!is_array($contents) || !array_key_exists($key, $contents)) {
@@ -120,7 +123,7 @@ class Config {
 
     /** Sets a value at a nested path and optionally writes the change immediately. */
     public function setNested(string $key, mixed $value, ?string $separator = null, ?bool $update = null) : bool {
-        $keys = explode($separator ?? $this->getNestedSeparator(), $key);
+        $keys = explode($this->resolveNestedSeparator($separator), $key);
         $contents = &$this->contentsCache;
         foreach ($keys as $key) {
             if (!isset($contents[$key]) || !is_array($contents[$key])) {
@@ -145,7 +148,6 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    /** Replaces all cached values with the supplied contents. */
     /**
      * Replaces all cached values with the supplied contents.
      *
@@ -169,12 +171,9 @@ class Config {
 
     /** Removes a value at a nested path, returning false when it does not exist. */
     public function removeNested(string $key, ?string $separator = null, ?bool $update = null) : bool {
-        $keys = explode($separator ?? $this->getNestedSeparator(), $key);
+        $keys = explode($this->resolveNestedSeparator($separator), $key);
         $contents = &$this->contentsCache;
         $lastKey = array_pop($keys);
-        if ($lastKey === null) {
-            return false;
-        }
         foreach ($keys as $parentKey) {
             if (!isset($contents[$parentKey]) || !is_array($contents[$parentKey])) {
                 return false;
@@ -189,7 +188,6 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    /** Removes the listed top-level keys. Nested arrays in $keys are flattened. */
     /**
      * Removes the listed top-level keys. Nested arrays in $keys are flattened.
      *
@@ -221,7 +219,7 @@ class Config {
     /** Checks whether a nested path exists. */
     public function existsNested(string $key, ?string $separator = null, ?bool $cached = null) : bool {
         $this->checkCached($cached);
-        $keys = explode($separator ?? $this->getNestedSeparator(), $key);
+        $keys = explode($this->resolveNestedSeparator($separator), $key);
         $contents = $this->contentsCache;
         foreach ($keys as $key) {
             if (!is_array($contents) || !array_key_exists($key, $contents)) {
@@ -418,6 +416,10 @@ class Config {
             $comments = clone $this->comments;
             $identities = $this->getCommentIdentities($lines);
             $injected = $comments->inject($identities);
+            if (!is_array($injected)) {
+                throw new \UnexpectedValueException("Comment injection did not return a line array.");
+            }
+            /** @var array<string, list<string>> $outputLinesByIdentity */
             $outputLinesByIdentity = [];
             $inlineComments = $this->inlineComments;
             foreach ($lines as $index => $line) {
@@ -427,6 +429,9 @@ class Config {
 
             $lines = [];
             foreach ($injected as $line) {
+                if (!is_string($line)) {
+                    throw new \UnexpectedValueException("Comment injection returned a non-string line.");
+                }
                 if ($line === "" || preg_match('/^ *#/', $line) === 1) {
                     $lines[] = $line;
                     continue;
@@ -618,6 +623,9 @@ class Config {
 
     /** Changes the separator used by nested-key helpers. */
     public function setNestedSeparator(string $nestedSeparator) : void {
+        if ($nestedSeparator === "") {
+            throw new \InvalidArgumentException("The nested-key separator cannot be empty.");
+        }
         $this->nestedSeparator = $nestedSeparator;
     }
 
@@ -642,6 +650,15 @@ class Config {
             return $this->update();
         }
         return true;
+    }
+
+    /** @return non-empty-string */
+    private function resolveNestedSeparator(?string $separator) : string {
+        $separator ??= $this->getNestedSeparator();
+        if ($separator === "") {
+            throw new \InvalidArgumentException("The nested-key separator cannot be empty.");
+        }
+        return $separator;
     }
 
 }
