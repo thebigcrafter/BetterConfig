@@ -1,8 +1,10 @@
 # Changelog
 
-## 2.0.0
+## 2.0.0 - 2026-12-08
 
 - Target PHP 8.4 and Axolotl-PM API 5.0.0 through release 5.52.0.
+- Use Composer autoloading instead of committing bundled dependency libraries.
+- Update examples to install BetterConfig as a Composer package.
 - Add CI checks using Axolotl-PM's PHP 8.4 binary.
 
 ## 1.1.0 - 2026-12-08

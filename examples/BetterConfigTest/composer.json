@@ -1,0 +1,16 @@
+{
+  "name": "kygekteam/betterconfig-test-plugin",
+  "description": "PocketMine-MP smoke test for BetterConfig",
+  "type": "project",
+  "license": "GPL-3.0-or-later",
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/thebigcrafter/BetterConfig"
+    }
+  ],
+  "require": {
+    "php": "^8.4",
+    "kygekteam/betterconfig": "^2.0"
+  }
+}

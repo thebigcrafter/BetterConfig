@@ -1,9 +1,9 @@
 {
     "name": "kygekteam/betterconfig",
-    "description": "A YAML configuration manager for Axolotl-PM",
+    "description": "A YAML configuration library for Axolotl-PM",
     "type": "library",
     "homepage": "https://github.com/thebigcrafter/BetterConfig",
-    "keywords": ["yaml", "virion", "pmmp-virion", "axolotl-pm", "betterconfig"],
+    "keywords": ["yaml", "axolotl-pm", "composer", "betterconfig"],
     "require": {
         "php": "^8.4",
         "php-64bit": "*",
@@ -27,14 +27,10 @@
         "issues": "https://github.com/thebigcrafter/BetterConfig/issues",
         "source": "https://github.com/thebigcrafter/BetterConfig"
     },
-    "config": {
-        "vendor-dir": "src/KygekTeam/BetterConfig/libs"
-    },
     "conflict": {
         "axolotl-pm/pocketmine-mp": "<5.0.0 || >5.52.0"
     },
     "scripts": {
-        "minify-libs": "@php tools/minify-libraries.php",
         "test": "@php tests/run.php",
         "analyse": "@php tools/vendor/bin/phpstan analyse --configuration=phpstan.neon --no-progress"
     }

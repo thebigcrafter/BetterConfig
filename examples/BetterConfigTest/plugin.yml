@@ -4,6 +4,6 @@ version: 1.0.0
 api: 5.0.0
 php: [8.4]
 author: KygekTeam
-description: Smoke test for BetterConfig on Axolotl-PM.
+description: Composer smoke test for BetterConfig on Axolotl-PM.
 load: POSTWORLD
 ...

@@ -1,9 +1,9 @@
 # BetterConfig
 
-A YAML configuration virion for Axolotl-PM.
+A YAML configuration library for Axolotl-PM, installed through Composer.
 
 > [!IMPORTANT]
-> Since version `2.0.0`, thebigcrafter's BetterConfig virion is tailored mainly to work with the [Axolotl-PM](https://github.com/axolotl-pm/PocketMine-MP) server software. Support on other post-PMMP forks is not guaranteed or endorsed by thebigcrafter. If you would like to expand support into other post-PMMP forks, consider forking the [*`PM5-PMMP`*](https://github.com/thebigcrafter/BetterConfig/tree/pm5-pmmp) branch (which will bring you back to the original PMMP 5 version) into a new repository.
+> Since version `2.0.0`, thebigcrafter's BetterConfig package is tailored mainly to work with the [Axolotl-PM](https://github.com/axolotl-pm/PocketMine-MP) server software. Support on other post-PMMP forks is not guaranteed or endorsed by thebigcrafter. If you would like to expand support into other post-PMMP forks, consider forking the [*`PM5-PMMP`*](https://github.com/thebigcrafter/BetterConfig/tree/pm5-pmmp) branch (which will bring you back to the original PMMP 5 version) into a new repository.
 
 ## Features
 
@@ -34,7 +34,7 @@ $config->save();
 
 ## Composer
 
-Add BetterConfig as a VCS repository in the consuming project's `composer.json`:
+Add the GitHub VCS repository and require the stable `2.0` release in your project's `composer.json`:
 
 ```json
 {
@@ -42,7 +42,7 @@ Add BetterConfig as a VCS repository in the consuming project's `composer.json`:
     {"type": "vcs", "url": "https://github.com/thebigcrafter/BetterConfig"}
   ],
   "require": {
-    "kygekteam/betterconfig": "^1.1"
+    "kygekteam/betterconfig": "^2.0"
   }
 }
 ```
@@ -54,6 +54,7 @@ See [Composer consumer example](examples/ComposerConsumer/README.md) for a local
 ## Development
 
 ```sh
+composer install
 composer install --working-dir=tools
 php tests/run.php
 php tools/vendor/bin/phpstan analyse --configuration=phpstan.neon

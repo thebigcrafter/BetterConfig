@@ -7,6 +7,8 @@ namespace BetterConfigTest;
 use KygekTeam\BetterConfig\Config;
 use pocketmine\plugin\PluginBase;
 
+require_once dirname(__DIR__, 2) . "/vendor/autoload.php";
+
 final class Main extends PluginBase {
 
     private Config $config;

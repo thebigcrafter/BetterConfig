@@ -6,11 +6,10 @@ keeps the sample YAML comment in place.
 
 ## Run it from source
 
-1. Install [DEVirion](https://github.com/poggit/devirion) on a PHP 8.4
-   Axolotl-PM server.
-2. Copy this `BetterConfigTest` directory to the server's `plugins` directory.
-3. Copy the BetterConfig repository root, which contains `virion.yml`, to the
-   server's `virions/BetterConfig` directory.
-4. Start the server and check its console for the smoke test result.
+1. Run `composer install` in this directory.
+2. Copy this `BetterConfigTest` directory, including its generated `vendor`
+   directory, to the server's `plugins` directory.
+3. Start the server and check its console for the smoke test result.
 
-The plugin declares API 5.0.0 and is checked against Axolotl-PM release 5.52.0.
+The plugin installs BetterConfig 2.x through Composer. It requires PHP 8.4 and
+Axolotl-PM API 5.0.0 through release 5.52.0.

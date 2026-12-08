@@ -1,7 +1,8 @@
 # Composer consumer example
 
 This fixture installs the BetterConfig package from GitHub. It checks that the
-package autoloader and bundled YAML dependencies work in a consumer project.
+Composer autoloader loads BetterConfig and its YAML dependencies in a consumer
+project.
 
 From this directory, run:
 
@@ -10,6 +11,6 @@ composer install
 php smoke.php
 ```
 
-The fixture follows the current `main` branch. To test unpushed local changes,
+The fixture installs the stable `2.0` release. To test unpushed local changes,
 use a Composer path repository from a temporary consumer directory outside the
 BetterConfig checkout.
