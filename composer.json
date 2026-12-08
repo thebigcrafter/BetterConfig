@@ -1,16 +1,16 @@
 {
     "name": "kygekteam/betterconfig",
-    "description": "A better YAML configuration file management virion for PocketMine-MP 4",
+    "description": "A YAML configuration manager for PocketMine-MP 5",
     "type": "library",
     "homepage": "https://poggit.pmmp.io/ci/KygekTeam/BetterConfig/~",
-    "keywords": ["yaml", "poggit", "virion", "pmmp-virion", "pm4", "betterconfig"],
+    "keywords": ["yaml", "poggit", "virion", "pmmp-virion", "pm5", "betterconfig"],
     "require": {
-        "php": "^8.0",
+        "php": "^8.2",
         "php-64bit": "*",
         "consolidation/comments": "^1.0",
-        "symfony/yaml": "^6.0"
+        "symfony/yaml": "^6.4"
     },
-    "license": "GPL-3.0",
+    "license": "GPL-3.0-or-later",
     "autoload": {
         "psr-4": {
             "KygekTeam\\BetterConfig\\": "src/KygekTeam/BetterConfig/"
@@ -25,5 +25,8 @@
     ],
     "config": {
         "vendor-dir": "src/KygekTeam/BetterConfig/libs"
+    },
+    "conflict": {
+        "pocketmine/pocketmine-mp": "<5.0.0 || >5.44.3"
     }
 }
