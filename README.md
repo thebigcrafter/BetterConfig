@@ -1,6 +1,6 @@
 # BetterConfig
 
-A YAML configuration virion for PocketMine-MP 5.
+A YAML configuration library for PocketMine-MP 5, installed through Composer.
 
 ## Features
 
@@ -31,7 +31,7 @@ $config->save();
 
 ## Composer
 
-Add BetterConfig as a VCS repository in the consuming project's `composer.json`:
+Add the GitHub VCS repository and require the `pm5-pmmp` branch in your project's `composer.json`:
 
 ```json
 {
@@ -39,8 +39,10 @@ Add BetterConfig as a VCS repository in the consuming project's `composer.json`:
     {"type": "vcs", "url": "https://github.com/thebigcrafter/BetterConfig"}
   ],
   "require": {
-    "kygekteam/betterconfig": "^1.1"
-  }
+    "kygekteam/betterconfig": "dev-pm5-pmmp"
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
 }
 ```
 
@@ -51,6 +53,8 @@ See [Composer consumer example](examples/ComposerConsumer/README.md) for a local
 ## Development
 
 ```sh
+composer install
+composer install --working-dir=tools
 php tests/run.php
 php tools/vendor/bin/phpstan analyse --configuration=phpstan.neon
 ```

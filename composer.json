@@ -1,9 +1,9 @@
 {
     "name": "kygekteam/betterconfig",
-    "description": "A YAML configuration manager for PocketMine-MP 5",
+    "description": "A YAML configuration library for PocketMine-MP 5",
     "type": "library",
-    "homepage": "https://poggit.pmmp.io/ci/KygekTeam/BetterConfig/~",
-    "keywords": ["yaml", "poggit", "virion", "pmmp-virion", "pm5", "betterconfig"],
+    "homepage": "https://github.com/thebigcrafter/BetterConfig",
+    "keywords": ["yaml", "pocketmine", "pocketmine-mp", "composer", "betterconfig"],
     "require": {
         "php": "^8.2",
         "php-64bit": "*",
@@ -27,14 +27,10 @@
         "issues": "https://github.com/thebigcrafter/BetterConfig/issues",
         "source": "https://github.com/thebigcrafter/BetterConfig"
     },
-    "config": {
-        "vendor-dir": "src/KygekTeam/BetterConfig/libs"
-    },
     "conflict": {
         "pocketmine/pocketmine-mp": "<5.0.0 || >5.44.3"
     },
     "scripts": {
-        "minify-libs": "@php tools/minify-libraries.php",
         "test": "@php tests/run.php",
         "analyse": "@php tools/vendor/bin/phpstan analyse --configuration=phpstan.neon --no-progress"
     }

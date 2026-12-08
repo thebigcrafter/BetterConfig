@@ -6,7 +6,7 @@ use KygekTeam\BetterConfig\Config;
 use pocketmine\Server;
 
 require_once __DIR__ . "/stubs/PocketMine.php";
-require_once __DIR__ . "/../src/KygekTeam/BetterConfig/Config.php";
+require_once __DIR__ . "/../vendor/autoload.php";
 
 $temporaryDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "betterconfig-tests-" . bin2hex(random_bytes(6));
 if (!mkdir($temporaryDirectory) && !is_dir($temporaryDirectory)) {

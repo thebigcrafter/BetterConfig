@@ -1,2 +1,0 @@
-<?php
- $vendorDir = dirname(__DIR__); $baseDir = dirname(dirname(dirname(dirname($vendorDir)))); return array( );

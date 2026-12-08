@@ -2,6 +2,7 @@
   "name": "kygekteam/betterconfig-consumer-example",
   "description": "Local Composer installation check for BetterConfig",
   "type": "project",
+  "license": "GPL-3.0-or-later",
   "repositories": [
     {
       "type": "vcs",
@@ -10,6 +11,8 @@
   ],
   "require": {
     "php": "^8.2",
-    "kygekteam/betterconfig": "^1.1"
-  }
+    "kygekteam/betterconfig": "dev-pm5-pmmp"
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
 }

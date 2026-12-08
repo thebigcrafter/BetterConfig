@@ -6,7 +6,6 @@ parameters:
 		- src/KygekTeam/BetterConfig/tasks
 	excludePaths:
 		analyse:
-			- src/KygekTeam/BetterConfig/libs
 	bootstrapFiles:
 		- tests/stubs/PocketMine.php
-		- src/KygekTeam/BetterConfig/libs/autoload.php
+		- vendor/autoload.php

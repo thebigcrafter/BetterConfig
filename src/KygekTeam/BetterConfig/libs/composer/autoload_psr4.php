@@ -1,2 +1,0 @@
-<?php
- $vendorDir = dirname(__DIR__); $baseDir = dirname(dirname(dirname(dirname($vendorDir)))); return array( 'Symfony\\Polyfill\\Ctype\\' => array($vendorDir . '/symfony/polyfill-ctype'), 'Symfony\\Component\\Yaml\\' => array($vendorDir . '/symfony/yaml'), 'KygekTeam\\BetterConfig\\' => array($baseDir . '/src/KygekTeam/BetterConfig'), 'Consolidation\\Comments\\' => array($vendorDir . '/consolidation/comments/src'), );
