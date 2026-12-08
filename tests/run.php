@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use KygekTeam\BetterConfig\Config;
+use pocketmine\Server;
 
+require_once __DIR__ . "/stubs/PocketMine.php";
 require_once __DIR__ . "/../src/KygekTeam/BetterConfig/Config.php";
 
 $temporaryDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "betterconfig-tests-" . bin2hex(random_bytes(6));
@@ -134,6 +136,112 @@ test("setNested replaces a scalar intermediate value with an array", static func
 
     expectTrue($config->setNested("section.child", true), "The nested value should be stored.");
     expectSame(["child" => true], $config->get("section"), "The scalar parent should be replaced with a mapping.");
+});
+
+test("saveAsync writes a snapshot and reports completion", static function (): void {
+    $server = new Server();
+    Server::setInstance($server);
+    $path = configPath("async-save");
+    $config = new Config($path);
+    $config->setAll(["value" => "saved"]);
+    $results = [];
+
+    expectTrue($config->saveAsync(static function (bool $success) use (&$results) : void {
+        $results[] = $success;
+    }), "The async save should be scheduled.");
+    expectFalse($config->saveAsync(), "A second async operation should be rejected while one is pending.");
+    expectTrue($config->hasChanged(), "The config stays dirty until the write completes.");
+    $server->getAsyncPool()->runNext();
+
+    expectSame([true], $results, "The callback should report a successful write.");
+    expectFalse($config->hasChanged(), "A successful write of the current snapshot clears the dirty flag.");
+    expectSame(["value" => "saved"], (new Config($path))->getAll(), "The new YAML should be on disk.");
+});
+
+test("saveAsync leaves later changes dirty", static function (): void {
+    $server = new Server();
+    Server::setInstance($server);
+    $path = configPath("async-save-changed");
+    $config = new Config($path);
+    $config->set("value", "snapshot");
+    $config->saveAsync();
+    $config->set("value", "newer");
+    $server->getAsyncPool()->runNext();
+
+    expectTrue($config->hasChanged(), "Changes made during a write must stay dirty.");
+    expectSame(["value" => "snapshot"], (new Config($path))->getAll(), "The queued write should contain its original snapshot.");
+});
+
+test("reloadAsync reads new data on completion", static function (): void {
+    $server = new Server();
+    Server::setInstance($server);
+    $path = configPath("async-reload");
+    file_put_contents($path, "value: old\n");
+    $config = new Config($path);
+    file_put_contents($path, "value: new\n");
+    $results = [];
+
+    expectTrue($config->reloadAsync(static function (bool $success) use (&$results) : void {
+        $results[] = $success;
+    }), "The async reload should be scheduled.");
+    expectSame("old", $config->get("value"), "Cached contents should remain until completion.");
+    $server->getAsyncPool()->runNext();
+
+    expectSame([true], $results, "The callback should report a successful reload.");
+    expectSame("new", $config->get("value"), "The new file contents should be applied on completion.");
+});
+
+test("reloadAsync does not overwrite changes made while it is running", static function (): void {
+    $server = new Server();
+    Server::setInstance($server);
+    $path = configPath("async-reload-changed");
+    file_put_contents($path, "value: disk\n");
+    $config = new Config($path);
+    file_put_contents($path, "value: newer-disk\n");
+    $results = [];
+
+    $config->reloadAsync(static function (bool $success) use (&$results) : void {
+        $results[] = $success;
+    });
+    $config->set("value", "memory");
+    $server->getAsyncPool()->runNext();
+
+    expectSame([false], $results, "A stale reload should report failure.");
+    expectSame("memory", $config->get("value"), "A stale reload must not discard in-memory changes.");
+});
+
+test("async I/O failures report false and preserve cached data", static function (): void {
+    $server = new Server();
+    Server::setInstance($server);
+    $path = configPath("async-missing");
+    file_put_contents($path, "value: cached\n");
+    $config = new Config($path);
+    unlink($path);
+    $results = [];
+
+    expectTrue($config->reloadAsync(static function (bool $success) use (&$results) : void {
+        $results[] = $success;
+    }), "The file read should be scheduled even if it later fails.");
+    $server->getAsyncPool()->runNext();
+
+    expectSame([false], $results, "The callback should report a failed read.");
+    expectSame("cached", $config->get("value"), "A failed read must preserve cached data.");
+});
+
+test("failed async writes leave the config dirty", static function (): void {
+    $server = new Server();
+    Server::setInstance($server);
+    $config = new Config(configPath("async-missing-parent" . DIRECTORY_SEPARATOR . "file"));
+    $config->set("value", true);
+    $results = [];
+
+    expectTrue($config->saveAsync(static function (bool $success) use (&$results) : void {
+        $results[] = $success;
+    }), "The write should be scheduled.");
+    $server->getAsyncPool()->runNext();
+
+    expectSame([false], $results, "The callback should report the failed write.");
+    expectTrue($config->hasChanged(), "A failed async write must not clear the dirty flag.");
 });
 
 $iterator = new RecursiveIteratorIterator(

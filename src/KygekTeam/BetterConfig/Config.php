@@ -17,13 +17,17 @@ namespace KygekTeam\BetterConfig;
 require_once __DIR__ . "/libs/autoload.php";
 
 use Throwable;
+use pocketmine\Server;
 use Symfony\Component\Yaml\Yaml;
+use KygekTeam\BetterConfig\tasks\ReadConfigTask;
+use KygekTeam\BetterConfig\tasks\WriteConfigTask;
 
 class Config {
 
     public const VERSION = "1.0.0-BETA";
 
     protected bool $changed = false;
+    private bool $asyncOperationPending = false;
 
     public function __construct(
         protected string $path,
@@ -199,6 +203,10 @@ class Config {
     }
 
     public function save() : bool {
+        if ($this->asyncOperationPending) {
+            return false;
+        }
+
         try {
             $contents = Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
             $writtenBytes = @file_put_contents($this->path, $contents, LOCK_EX);
@@ -213,24 +221,108 @@ class Config {
     }
 
     public function reload() : bool {
+        if ($this->asyncOperationPending) {
+            return false;
+        }
         if (!is_file($this->path) || !is_readable($this->path)) {
             return false;
         }
 
+        $yaml = @file_get_contents($this->path);
+        if ($yaml === false) {
+            return false;
+        }
+
+        $contents = $this->parseYaml($yaml);
+        if ($contents === false) {
+            return false;
+        }
+        $this->contentsCache = $contents;
+        $this->changed = false;
+        return true;
+    }
+
+    public function saveAsync(?callable $onComplete = null) : bool {
+        if ($this->asyncOperationPending) {
+            return false;
+        }
+
         try {
-            $contents = Yaml::parseFile($this->path, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
-            if ($contents === null) {
-                $contents = [];
-            }
-            if (!is_array($contents)) {
-                return false;
-            }
-            $this->contentsCache = $contents;
-            $this->changed = false;
-            return true;
+            $yaml = Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
         } catch (Throwable) {
             return false;
         }
+
+        $contentsSnapshot = $this->contentsCache;
+        $task = new WriteConfigTask($this->path, $yaml);
+        $task->setCompletionHandler(function (mixed $result) use ($contentsSnapshot, $onComplete) : void {
+            $this->asyncOperationPending = false;
+            $success = $result === true;
+            if ($success && $this->contentsCache === $contentsSnapshot) {
+                $this->changed = false;
+            }
+            if ($onComplete !== null) {
+                $onComplete($success);
+            }
+        });
+
+        $this->asyncOperationPending = true;
+        try {
+            Server::getInstance()->getAsyncPool()->submitTask($task);
+        } catch (Throwable) {
+            $this->asyncOperationPending = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    public function reloadAsync(?callable $onComplete = null) : bool {
+        if ($this->asyncOperationPending || $this->changed) {
+            return false;
+        }
+
+        $contentsSnapshot = $this->contentsCache;
+        $task = new ReadConfigTask($this->path);
+        $task->setCompletionHandler(function (mixed $result) use ($contentsSnapshot, $onComplete) : void {
+            $this->asyncOperationPending = false;
+            $success = false;
+            if (is_string($result) && $this->contentsCache === $contentsSnapshot) {
+                $contents = $this->parseYaml($result);
+                if ($contents !== false) {
+                    $this->contentsCache = $contents;
+                    $this->changed = false;
+                    $success = true;
+                }
+            }
+            if ($onComplete !== null) {
+                $onComplete($success);
+            }
+        });
+
+        $this->asyncOperationPending = true;
+        try {
+            Server::getInstance()->getAsyncPool()->submitTask($task);
+        } catch (Throwable) {
+            $this->asyncOperationPending = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    /** @return array<mixed>|false */
+    private function parseYaml(string $yaml) : array|false {
+        try {
+            $contents = Yaml::parse($yaml, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
+        } catch (Throwable) {
+            return false;
+        }
+
+        if ($contents === null) {
+            return [];
+        }
+        return is_array($contents) ? $contents : false;
     }
 
     public function hasChanged() : bool {
