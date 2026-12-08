@@ -2,7 +2,7 @@
 
 A YAML configuration library for Axolotl-PM, installed through Composer.
 
-[![CI Check](https://github.com/thebigcrafter/BetterConfig/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thebigcrafter/BetterConfig/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/thebigcrafter/BetterConfig?label=License)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/thebigcrafter/BetterConfig?label=Latest%20release)](https://github.com/thebigcrafter/BetterConfig/releases/latest)
+[![CI Check](https://github.com/thebigcrafter/BetterConfig/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thebigcrafter/BetterConfig/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/thebigcrafter/BetterConfig?label=License)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/thebigcrafter/BetterConfig?label=Latest%20release)](https://github.com/thebigcrafter/BetterConfig/releases/latest) [![Discord](https://img.shields.io/discord/1087729577004122112?label=Discord&color=5865F2&logo=discord)](https://discord.gg/PykBfE2TZ9)
 
 > [!IMPORTANT]
 > Since version `2.0.0`, thebigcrafter's BetterConfig package is tailored mainly to work with the [Axolotl-PM](https://github.com/axolotl-pm/PocketMine-MP) server software. Support on other post-PMMP forks is not guaranteed or endorsed by thebigcrafter. If you would like to expand support into other post-PMMP forks, consider forking the [*`PM5-PMMP`*](https://github.com/thebigcrafter/BetterConfig/tree/pm5-pmmp) branch (which will bring you back to the original PMMP 5 version) into a new repository.
