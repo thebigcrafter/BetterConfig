@@ -2,6 +2,9 @@
 
 A YAML configuration virion for PocketMine-MP 5.
 
+> [!IMPORTANT]
+> Since version `1.1.0`, thebigcrafter's BetterConfig virion is tailored mainly to work with the [Axolotl-PM](https://github.com/axolotl-pm/PocketMine-MP) server software. Support on other post-PMMP forks is not guaranteed or endorsed by thebigcrafter. If you would like to expand support into other post-PMMP forks, consider forking the [*`PM5-PMMP`*](https://github.com/thebigcrafter/BetterConfig/tree/pm5-pmmp) branch (which will bring you back to the original PMMP 5 version) into a new repository.
+
 ## Features
 
 - Read, update, and remove configuration values
