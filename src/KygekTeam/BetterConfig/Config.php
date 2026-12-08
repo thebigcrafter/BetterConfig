@@ -22,7 +22,7 @@ use Symfony\Component\Yaml\Yaml;
 
 class Config {
 
-    public const VERSION = "1.0.0-BETA";
+    public const VERSION = "1.0.0";
 
     protected bool $changed = false;
 
@@ -44,12 +44,12 @@ class Config {
         $this->path = $path;
     }
 
-    public function get(string $key, mixed $default = null, bool $cached = null) : mixed {
+    public function get(string $key, mixed $default = null, ?bool $cached = null) : mixed {
         $this->checkCached($cached);
         return $this->contentsCache[$key] ?? $default;
     }
 
-    public function getNested(string $key, mixed $default = null, string $separator = null, bool $cached = null) : mixed {
+    public function getNested(string $key, mixed $default = null, ?string $separator = null, ?bool $cached = null) : mixed {
         $this->checkCached($cached);
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = $this->contentsCache;
@@ -62,7 +62,7 @@ class Config {
         return $contents;
     }
 
-    public function getContents(array $keys, mixed $default = null, bool $cached = null) : array {
+    public function getContents(array $keys, mixed $default = null, ?bool $cached = null) : array {
         $this->checkCached($cached);
         $result = [];
         foreach ($keys as $key) {
@@ -75,18 +75,18 @@ class Config {
         return $result;
     }
 
-    public function getAll(bool $cached = null) : array {
+    public function getAll(?bool $cached = null) : array {
         $this->checkCached($cached);
         return $this->contentsCache;
     }
 
-    public function set(string $key, mixed $value, bool $update = null) : bool {
+    public function set(string $key, mixed $value, ?bool $update = null) : bool {
         $this->contentsCache[$key] = $value;
         $this->changed = true;
         return $this->checkUpdate($update);
     }
 
-    public function setNested(string $key, mixed $value, string $separator = null, bool $update = null) : bool {
+    public function setNested(string $key, mixed $value, ?string $separator = null, ?bool $update = null) : bool {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = &$this->contentsCache;
         foreach ($keys as $key) {
@@ -100,20 +100,20 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function setContents(array $contents, bool $update = null) : bool {
+    public function setContents(array $contents, ?bool $update = null) : bool {
         // Merge arrays
         $this->contentsCache = array_replace_recursive($this->contentsCache, $contents);
         $this->changed = true;
         return $this->checkUpdate($update);
     }
 
-    public function setAll(array $contents, bool $update = null) : bool {
+    public function setAll(array $contents, ?bool $update = null) : bool {
         $this->contentsCache = $contents;
         $this->changed = true;
         return $this->checkUpdate($update);
     }
 
-    public function remove(string $key, bool $update = null) : bool {
+    public function remove(string $key, ?bool $update = null) : bool {
         if (!isset($this->contentsCache[$key])) {
             return false;
         }
@@ -122,7 +122,7 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function removeNested(string $key, string $separator = null, bool $update = null) : bool {
+    public function removeNested(string $key, ?string $separator = null, ?bool $update = null) : bool {
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = &$this->contentsCache;
         $unset = true;
@@ -139,7 +139,7 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function removeContents(array $keys, bool $update = null) : bool {
+    public function removeContents(array $keys, ?bool $update = null) : bool {
         foreach ($keys as $key) {
             if (is_array($key)) {
                 $this->removeContents($key, $update);
@@ -151,16 +151,16 @@ class Config {
         return $this->checkUpdate($update);
     }
 
-    public function removeAll(bool $update = null) : bool {
+    public function removeAll(?bool $update = null) : bool {
         return $this->setAll([], $update);
     }
 
-    public function exists(string $key, bool $cached = null) : bool {
+    public function exists(string $key, ?bool $cached = null) : bool {
         $this->checkCached($cached);
         return isset($this->contentsCache[$key]);
     }
 
-    public function existsNested(string $key, string $separator = null, bool $cached = null) : bool {
+    public function existsNested(string $key, ?string $separator = null, ?bool $cached = null) : bool {
         $this->checkCached($cached);
         $keys = explode($separator ?? $this->getNestedSeparator(), $key);
         $contents = $this->contentsCache;
@@ -173,7 +173,7 @@ class Config {
         return true;
     }
 
-    public function existsContents(array $keys, bool $cached = null) : array {
+    public function existsContents(array $keys, ?bool $cached = null) : array {
         $this->checkCached($cached);
         $result = [];
         foreach ($keys as $key) {
@@ -186,7 +186,7 @@ class Config {
         return $result;
     }
 
-    public function isEmpty(bool $cached = null) : bool {
+    public function isEmpty(?bool $cached = null) : bool {
         $this->checkCached($cached);
         return empty($this->contentsCache);
     }

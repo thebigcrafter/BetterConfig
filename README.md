@@ -1,30 +1,21 @@
 # BetterConfig
 
-> **WARNING:** This virion is under development and haven't been tested. **Do not use this virion unless you know what you're doing.** Contributions such as feature requests, bug reports and pull requests are welcomed though.
+A YAML configuration virion for PocketMine-MP 4.
 
----
+## Features
 
-A better YAML configuration file management virion for PocketMine-MP 4.
+- Read, set, and remove configuration values
+- Access nested values with a configurable separator
+- Save and reload YAML files
+- Cache values or read the latest values from disk
 
-## ✅ Tasks
+## Requirements
 
-- [ ] Minify Composer libraries script
-- [ ] Test virion & fix bugs and issues
-- [ ] Asynchronous file reading & writing
-- [ ] Preserve YAML comments (using [consolidation/comments](https://packagist.org/packages/consolidation/comments))
-- [ ] PHPDoc
-- [ ] API documentations & examples
-- [ ] Example/testing plugin
-- [ ] Better README
-- [ ] Release 1.0.0 🙂
-- [ ] Composer library support (probably in version 1.1.0)
+- PHP 8.0 or newer
+- PocketMine-MP API 4.0.0
 
-And many more...
+## Final PM4 release
 
-## ❔ Support
+Version `1.0.0` is the final release for PocketMine-MP 4. This branch will not receive further releases.
 
-Please join the official [KygekTeam Discord server](https://discord.gg/CXtqUZv) for support from our staff(s).
-
-## 📝 Credits
-
-Thanks to GitHub Copilot for helping me to make this virion!
+For PocketMine-MP 5, use the [`pm5-pmmp` branch](https://github.com/thebigcrafter/BetterConfig/tree/pm5-pmmp). For Axolotl-PM, use [`main`](https://github.com/thebigcrafter/BetterConfig/tree/main).
