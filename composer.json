@@ -23,6 +23,10 @@
             "homepage": "https://kygekdev.github.io"
         }
     ],
+    "support": {
+        "issues": "https://github.com/thebigcrafter/BetterConfig/issues",
+        "source": "https://github.com/thebigcrafter/BetterConfig"
+    },
     "config": {
         "vendor-dir": "src/KygekTeam/BetterConfig/libs"
     },

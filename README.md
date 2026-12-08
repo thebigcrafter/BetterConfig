@@ -29,8 +29,24 @@ $config->setNested("limits.players", 32);
 $config->save();
 ```
 
+## Composer
+
+Add BetterConfig as a VCS repository in the consuming project's `composer.json`:
+
+```json
+{
+  "repositories": [
+    {"type": "vcs", "url": "https://github.com/thebigcrafter/BetterConfig"}
+  ],
+  "require": {
+    "kygekteam/betterconfig": "^1.1"
+  }
+}
+```
+
 See the [API guide](docs/API.md) for synchronous and asynchronous methods, or
 run the [test plugin](examples/BetterConfigTest/README.md) on a PocketMine server.
+See [Composer consumer example](examples/ComposerConsumer/README.md) for a local test.
 
 ## Development
 

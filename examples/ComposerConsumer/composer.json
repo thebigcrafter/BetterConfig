@@ -1,0 +1,15 @@
+{
+  "name": "kygekteam/betterconfig-consumer-example",
+  "description": "Local Composer installation check for BetterConfig",
+  "type": "project",
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/thebigcrafter/BetterConfig"
+    }
+  ],
+  "require": {
+    "php": "^8.2",
+    "kygekteam/betterconfig": "^1.1"
+  }
+}
