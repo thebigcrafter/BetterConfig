@@ -244,6 +244,47 @@ test("failed async writes leave the config dirty", static function (): void {
     expectTrue($config->hasChanged(), "A failed async write must not clear the dirty flag.");
 });
 
+test("save preserves YAML comments around unchanged settings", static function (): void {
+    $path = configPath("comments");
+    file_put_contents($path, "# File header\nversion: 1\n# Name comment\nname: before # display name\n# Keep this note\nkeep: true\n# File footer\n");
+    $config = new Config($path);
+    $config->set("name", "after");
+
+    expectTrue($config->save(), "The modified config should save.");
+    $saved = file_get_contents($path);
+    expectTrue(is_string($saved), "The saved YAML should be readable.");
+    expectTrue(str_contains($saved, "# File header"), "The header comment should remain.");
+    expectTrue(str_contains($saved, "# Name comment"), "The modified setting comment should remain.");
+    expectTrue(str_contains($saved, "name: after # display name"), "An inline comment on the modified setting should remain.");
+    expectTrue(str_contains($saved, "# Keep this note"), "The unchanged setting comment should remain.");
+    expectTrue(str_contains($saved, "# File footer"), "The footer comment should remain.");
+});
+
+test("saveAsync preserves YAML comments", static function (): void {
+    $server = new Server();
+    Server::setInstance($server);
+    $path = configPath("async-comments");
+    file_put_contents($path, "# File header\nvalue: before\n");
+    $config = new Config($path);
+    $config->set("value", "after");
+
+    expectTrue($config->saveAsync(), "The async save should be scheduled.");
+    $server->getAsyncPool()->runNext();
+    $saved = file_get_contents($path);
+    expectTrue(is_string($saved) && str_contains($saved, "# File header"), "The async save should keep the header comment.");
+});
+
+test("save does not treat hash lines inside literal blocks as comments", static function (): void {
+    $path = configPath("literal-block");
+    file_put_contents($path, "message: |\n  # this is data\n  hello\n");
+    $config = new Config($path);
+    $original = $config->get("message");
+    $config->set("other", true);
+
+    expectTrue($config->save(), "The config should save.");
+    expectSame($original, (new Config($path))->get("message"), "Literal block contents must be preserved exactly.");
+});
+
 $iterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($temporaryDirectory, FilesystemIterator::SKIP_DOTS),
     RecursiveIteratorIterator::CHILD_FIRST,

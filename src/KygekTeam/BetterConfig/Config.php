@@ -18,6 +18,7 @@ require_once __DIR__ . "/libs/autoload.php";
 
 use Throwable;
 use pocketmine\Server;
+use Consolidation\Comments\Comments;
 use Symfony\Component\Yaml\Yaml;
 use KygekTeam\BetterConfig\tasks\ReadConfigTask;
 use KygekTeam\BetterConfig\tasks\WriteConfigTask;
@@ -28,6 +29,8 @@ class Config {
 
     protected bool $changed = false;
     private bool $asyncOperationPending = false;
+    private ?Comments $comments = null;
+    private array $inlineComments = [];
 
     public function __construct(
         protected string $path,
@@ -208,12 +211,13 @@ class Config {
         }
 
         try {
-            $contents = Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+            $contents = $this->dumpYaml();
             $writtenBytes = @file_put_contents($this->path, $contents, LOCK_EX);
             if ($writtenBytes === false || $writtenBytes !== strlen($contents)) {
                 return false;
             }
             $this->changed = false;
+            $this->collectComments($contents);
             return true;
         } catch (Throwable) {
             return false;
@@ -239,6 +243,7 @@ class Config {
         }
         $this->contentsCache = $contents;
         $this->changed = false;
+        $this->collectComments($yaml);
         return true;
     }
 
@@ -248,18 +253,21 @@ class Config {
         }
 
         try {
-            $yaml = Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+            $yaml = $this->dumpYaml();
         } catch (Throwable) {
             return false;
         }
 
         $contentsSnapshot = $this->contentsCache;
         $task = new WriteConfigTask($this->path, $yaml);
-        $task->setCompletionHandler(function (mixed $result) use ($contentsSnapshot, $onComplete) : void {
+        $task->setCompletionHandler(function (mixed $result) use ($contentsSnapshot, $onComplete, $yaml) : void {
             $this->asyncOperationPending = false;
             $success = $result === true;
-            if ($success && $this->contentsCache === $contentsSnapshot) {
-                $this->changed = false;
+            if ($success) {
+                $this->collectComments($yaml);
+                if ($this->contentsCache === $contentsSnapshot) {
+                    $this->changed = false;
+                }
             }
             if ($onComplete !== null) {
                 $onComplete($success);
@@ -292,6 +300,7 @@ class Config {
                 if ($contents !== false) {
                     $this->contentsCache = $contents;
                     $this->changed = false;
+                    $this->collectComments($result);
                     $success = true;
                 }
             }
@@ -323,6 +332,199 @@ class Config {
             return [];
         }
         return is_array($contents) ? $contents : false;
+    }
+
+    private function dumpYaml() : string {
+        $yaml = Yaml::dump($this->contentsCache, 2, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+        $lines = preg_split('/\r\n|\r|\n/', $yaml);
+        if ($lines === false) {
+            return $yaml;
+        }
+        if ($this->comments !== null) {
+            $comments = clone $this->comments;
+            $identities = $this->getCommentIdentities($lines);
+            $injected = $comments->inject($identities);
+            $outputLinesByIdentity = [];
+            $inlineComments = $this->inlineComments;
+            foreach ($lines as $index => $line) {
+                $identity = $identities[$index];
+                $outputLinesByIdentity[$identity][] = $line;
+            }
+
+            $lines = [];
+            foreach ($injected as $line) {
+                if ($line === "" || preg_match('/^ *#/', $line) === 1) {
+                    $lines[] = $line;
+                    continue;
+                }
+                if (!isset($outputLinesByIdentity[$line]) || $outputLinesByIdentity[$line] === []) {
+                    $lines[] = $line;
+                    continue;
+                }
+                $outputLine = array_shift($outputLinesByIdentity[$line]);
+                if (isset($inlineComments[$line]) && $inlineComments[$line] !== []) {
+                    $inlineComment = array_shift($inlineComments[$line]);
+                    if ($inlineComment !== null) {
+                        $outputLine = rtrim($outputLine) . " " . $inlineComment;
+                    }
+                }
+                $lines[] = $outputLine;
+            }
+        }
+        return implode("\n", $lines);
+    }
+
+    private function collectComments(string $yaml) : void {
+        $lines = preg_split('/\r\n|\r|\n/', $yaml);
+        $comments = new Comments();
+        $lines = $lines === false ? [] : $lines;
+        $identities = $this->getCommentIdentities($lines);
+        $comments->collect($identities);
+        $this->comments = $comments;
+
+        $this->inlineComments = [];
+        foreach ($lines as $index => $line) {
+            if ($line === "" || preg_match('/^ *#/', $line) === 1) {
+                continue;
+            }
+            $identity = $identities[$index];
+            if (str_starts_with($identity, "\0betterconfig-block\0")) {
+                continue;
+            }
+            $content = ltrim($line);
+            $isSequenceItem = str_starts_with($content, "-") && (strlen($content) === 1 || ctype_space($content[1]));
+            if (!$isSequenceItem && $this->findMappingDelimiter($content) === null) {
+                continue;
+            }
+            $this->inlineComments[$identity][] = $this->extractInlineComment($line);
+        }
+    }
+
+    /** @param list<string> $lines
+     * @return list<string>
+     */
+    private function getCommentIdentities(array $lines) : array {
+        $identities = [];
+        $blockIndent = null;
+        foreach ($lines as $line) {
+            $indentLength = strspn($line, " \t");
+            $content = substr($line, $indentLength);
+            if ($blockIndent !== null) {
+                if ($content === "" || $indentLength > $blockIndent) {
+                    $identities[] = "\0betterconfig-block\0" . $line;
+                    continue;
+                }
+                $blockIndent = null;
+            }
+
+            $identities[] = $this->getCommentIdentity($line);
+            if ($this->isBlockScalarHeader($content)) {
+                $blockIndent = $indentLength;
+            }
+        }
+        return $identities;
+    }
+
+    private function isBlockScalarHeader(string $content) : bool {
+        $delimiter = $this->findMappingDelimiter($content);
+        if ($delimiter !== null) {
+            $value = trim(substr($content, $delimiter + 1));
+        } elseif (str_starts_with($content, "-") && (strlen($content) === 1 || ctype_space($content[1]))) {
+            $value = trim(substr($content, 1));
+        } else {
+            return false;
+        }
+
+        $value = preg_replace('/\s+#.*$/', "", $value) ?? $value;
+        $value = preg_replace('/^(?:[&*!][^\s]+\s+)*/', "", $value) ?? $value;
+        return preg_match('/^[|>](?:[1-9][+-]?|[+-]?[1-9])?$/', trim($value)) === 1;
+    }
+
+    private function getCommentIdentity(string $line) : string {
+        $indentLength = strspn($line, " \t");
+        $indent = substr($line, 0, $indentLength);
+        $content = substr($line, $indentLength);
+        if ($content === "" || str_starts_with($content, "#")) {
+            return $line;
+        }
+
+        if (str_starts_with($content, "-")) {
+            $item = substr($content, 1);
+            if ($item === "" || ctype_space($item[0])) {
+                $item = ltrim($item);
+                $delimiter = $this->findMappingDelimiter($item);
+                return $delimiter === null ? $indent . "-" : $indent . "- " . substr($item, 0, $delimiter) . ":";
+            }
+        }
+
+        $delimiter = $this->findMappingDelimiter($content);
+        return $delimiter === null ? $line : $indent . substr($content, 0, $delimiter) . ":";
+    }
+
+    private function findMappingDelimiter(string $line) : ?int {
+        $length = strlen($line);
+        if ($length === 0) {
+            return null;
+        }
+
+        $quote = $line[0] === "'" || $line[0] === '"' ? $line[0] : null;
+        for ($index = 0; $index < $length; $index++) {
+            $character = $line[$index];
+            if ($quote !== null) {
+                if ($index === 0) {
+                    continue;
+                }
+                if ($quote === '"' && $character === "\\") {
+                    $index++;
+                    continue;
+                }
+                if ($character === $quote) {
+                    if ($quote === "'" && ($line[$index + 1] ?? null) === "'") {
+                        $index++;
+                        continue;
+                    }
+                    $quote = null;
+                }
+                continue;
+            }
+
+            if ($character === ":" && ($index + 1 === $length || ctype_space($line[$index + 1]))) {
+                return $index;
+            }
+        }
+        return null;
+    }
+
+    private function extractInlineComment(string $line) : ?string {
+        $singleQuoted = false;
+        $doubleQuoted = false;
+        for ($index = 0, $length = strlen($line); $index < $length; $index++) {
+            $character = $line[$index];
+            if ($doubleQuoted) {
+                if ($character === "\\") {
+                    $index++;
+                } elseif ($character === '"') {
+                    $doubleQuoted = false;
+                }
+                continue;
+            }
+            if ($singleQuoted) {
+                if ($character === "'" && ($line[$index + 1] ?? null) === "'") {
+                    $index++;
+                } elseif ($character === "'") {
+                    $singleQuoted = false;
+                }
+                continue;
+            }
+            if ($character === '"') {
+                $doubleQuoted = true;
+            } elseif ($character === "'") {
+                $singleQuoted = true;
+            } elseif ($character === "#" && $index > 0 && ctype_space($line[$index - 1])) {
+                return substr($line, $index);
+            }
+        }
+        return null;
     }
 
     public function hasChanged() : bool {
