@@ -31,7 +31,7 @@ $config->save();
 
 ## Composer
 
-Add the GitHub VCS repository and require the `pm5-pmmp` branch in your project's `composer.json`:
+Add the GitHub VCS repository and require the final PM5-PMMP release in your project's `composer.json`:
 
 ```json
 {
@@ -39,12 +39,12 @@ Add the GitHub VCS repository and require the `pm5-pmmp` branch in your project'
     {"type": "vcs", "url": "https://github.com/thebigcrafter/BetterConfig"}
   ],
   "require": {
-    "kygekteam/betterconfig": "dev-pm5-pmmp"
-  },
-  "minimum-stability": "dev",
-  "prefer-stable": true
+    "kygekteam/betterconfig": "^1.1.1"
+  }
 }
 ```
+
+Version `1.1.1` is the final release for the original PocketMine-MP 5 code line. For ongoing development targeting Axolotl-PM, use the [`main` branch](https://github.com/thebigcrafter/BetterConfig/tree/main).
 
 See the [API guide](docs/API.md) for synchronous and asynchronous methods, or
 run the [test plugin](examples/BetterConfigTest/README.md) on a PocketMine server.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2026-12-08
 
 - Use Composer autoloading instead of committing bundled dependency libraries.
 - Update examples to install BetterConfig as a Composer package.

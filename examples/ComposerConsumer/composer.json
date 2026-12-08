@@ -11,8 +11,6 @@
   ],
   "require": {
     "php": "^8.2",
-    "kygekteam/betterconfig": "dev-pm5-pmmp"
-  },
-  "minimum-stability": "dev",
-  "prefer-stable": true
+    "kygekteam/betterconfig": "^1.1.1"
+  }
 }
