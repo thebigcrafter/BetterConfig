@@ -1,5 +1,5 @@
 ---
-# A YAML configuration manager for PocketMine-MP 5
+# A YAML configuration manager for Axolotl-PM
 # Copyright (C) 2022 KygekTeam
 #
 # This program is free software: you can redistribute it and/or modify
@@ -8,9 +8,9 @@
 # (at your option) any later version.
 
 name: BetterConfig
-version: 1.1.0
+version: 2.0.0
 author: KygekTeam
 api: 5.0.0
-php: [8.2]
+php: [8.4]
 antigen: KygekTeam\BetterConfig
 ...

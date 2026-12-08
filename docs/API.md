@@ -1,6 +1,6 @@
 # BetterConfig API
 
-`KygekTeam\BetterConfig\Config` reads and writes YAML files for PocketMine-MP.
+`KygekTeam\BetterConfig\Config` reads and writes YAML files for Axolotl-PM.
 It keeps values in memory and writes them when requested.
 
 ## Create a config
@@ -87,7 +87,7 @@ the I/O result on the server thread. Only one async operation may run on a confi
 at a time. Reload is rejected while there are unsaved changes. A write uses a
 snapshot, so later in-memory changes remain marked as unsaved.
 
-## PocketMine compatibility
+## Axolotl-PM compatibility
 
-BetterConfig targets PHP 8.2 and PocketMine-MP 5.0.0 through 5.44.3. Its async
-operations use PocketMine's `AsyncTask` API.
+BetterConfig targets PHP 8.4 and Axolotl-PM API 5.0.0 through release 5.52.0.
+Its async operations use PocketMine's `AsyncTask` API.

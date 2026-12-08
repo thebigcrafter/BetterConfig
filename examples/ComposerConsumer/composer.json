@@ -9,7 +9,9 @@
     }
   ],
   "require": {
-    "php": "^8.2",
-    "kygekteam/betterconfig": "^1.1"
-  }
+    "php": "^8.4",
+    "kygekteam/betterconfig": "dev-main"
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
 }

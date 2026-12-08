@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e5e48071280b400c0cd65719d2e8bd74",
+    "content-hash": "3d95ded65177bf1a7f535e7d661de32d",
     "packages": [
         {
             "name": "consolidation/comments",
@@ -296,7 +296,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.2",
+        "php": "^8.4",
         "php-64bit": "*"
     },
     "platform-dev": {},

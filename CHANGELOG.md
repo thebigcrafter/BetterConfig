@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0
+
+- Target PHP 8.4 and Axolotl-PM API 5.0.0 through release 5.52.0.
+- Add CI checks using Axolotl-PM's PHP 8.4 binary.
+
 ## 1.1.0 - 2026-12-08
 
 - Adds a Composer consumer example and installation instructions.

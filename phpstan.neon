@@ -1,6 +1,6 @@
 parameters:
 	level: max
-	phpVersion: 80200
+	phpVersion: 80400
 	paths:
 		- src/KygekTeam/BetterConfig/Config.php
 		- src/KygekTeam/BetterConfig/tasks
@@ -8,5 +8,5 @@ parameters:
 		analyse:
 			- src/KygekTeam/BetterConfig/libs
 	bootstrapFiles:
-		- tests/stubs/PocketMine.php
+		- tools/vendor/autoload.php
 		- src/KygekTeam/BetterConfig/libs/autoload.php

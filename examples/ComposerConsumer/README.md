@@ -10,6 +10,6 @@ composer install
 php smoke.php
 ```
 
-This example works after the BetterConfig 1.1.0 tag is available in the remote
-repository. To test unpushed local changes, use a Composer path repository from
-a temporary consumer directory outside the BetterConfig checkout.
+The fixture follows the current `main` branch. To test unpushed local changes,
+use a Composer path repository from a temporary consumer directory outside the
+BetterConfig checkout.

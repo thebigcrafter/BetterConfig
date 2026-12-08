@@ -1,11 +1,11 @@
 {
     "name": "kygekteam/betterconfig",
-    "description": "A YAML configuration manager for PocketMine-MP 5",
+    "description": "A YAML configuration manager for Axolotl-PM",
     "type": "library",
-    "homepage": "https://poggit.pmmp.io/ci/KygekTeam/BetterConfig/~",
-    "keywords": ["yaml", "poggit", "virion", "pmmp-virion", "pm5", "betterconfig"],
+    "homepage": "https://github.com/thebigcrafter/BetterConfig",
+    "keywords": ["yaml", "virion", "pmmp-virion", "axolotl-pm", "betterconfig"],
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "php-64bit": "*",
         "consolidation/comments": "^1.0",
         "symfony/yaml": "^6.4"
@@ -31,7 +31,7 @@
         "vendor-dir": "src/KygekTeam/BetterConfig/libs"
     },
     "conflict": {
-        "pocketmine/pocketmine-mp": "<5.0.0 || >5.44.3"
+        "axolotl-pm/pocketmine-mp": "<5.0.0 || >5.52.0"
     },
     "scripts": {
         "minify-libs": "@php tools/minify-libraries.php",

@@ -1,9 +1,9 @@
 # BetterConfig
 
-A YAML configuration virion for PocketMine-MP 5.
+A YAML configuration virion for Axolotl-PM.
 
 > [!IMPORTANT]
-> Since version `1.1.0`, thebigcrafter's BetterConfig virion is tailored mainly to work with the [Axolotl-PM](https://github.com/axolotl-pm/PocketMine-MP) server software. Support on other post-PMMP forks is not guaranteed or endorsed by thebigcrafter. If you would like to expand support into other post-PMMP forks, consider forking the [*`PM5-PMMP`*](https://github.com/thebigcrafter/BetterConfig/tree/pm5-pmmp) branch (which will bring you back to the original PMMP 5 version) into a new repository.
+> Since version `2.0.0`, thebigcrafter's BetterConfig virion is tailored mainly to work with the [Axolotl-PM](https://github.com/axolotl-pm/PocketMine-MP) server software. Support on other post-PMMP forks is not guaranteed or endorsed by thebigcrafter. If you would like to expand support into other post-PMMP forks, consider forking the [*`PM5-PMMP`*](https://github.com/thebigcrafter/BetterConfig/tree/pm5-pmmp) branch (which will bring you back to the original PMMP 5 version) into a new repository.
 
 ## Features
 
@@ -14,8 +14,8 @@ A YAML configuration virion for PocketMine-MP 5.
 
 ## Requirements
 
-- PHP 8.2
-- PocketMine-MP 5.0.0 to 5.44.3
+- PHP 8.4
+- Axolotl-PM API 5.0.0 through release 5.52.0
 
 ## Usage
 
@@ -54,6 +54,7 @@ See [Composer consumer example](examples/ComposerConsumer/README.md) for a local
 ## Development
 
 ```sh
+composer install --working-dir=tools
 php tests/run.php
 php tools/vendor/bin/phpstan analyse --configuration=phpstan.neon
 ```

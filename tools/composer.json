@@ -1,5 +1,7 @@
 {
+    "license": "GPL-3.0-or-later",
     "require-dev": {
+        "axolotl-pm/pocketmine-mp": "5.52.0",
         "phpstan/phpstan": "^2.4"
     },
     "scripts": {
